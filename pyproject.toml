@@ -1,0 +1,9 @@
+[project]
+name = "rpclat-probe"
+version = "0.1.0"
+description = "JSON-RPC latency and block freshness probe"
+requires-python = ">=3.10"
+authors = [{ name = "Liam Walker" }]
+
+[project.scripts]
+rpclat = "rpclat.__main__:main"
