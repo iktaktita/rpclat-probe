@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 
 from .probe import Sample, latency_stats
 
@@ -55,3 +57,26 @@ def format_table(summaries: list[Summary]) -> str:
             f"{_fmt(item.min_ms):>7} {_fmt(item.median_ms):>7} {_fmt(item.max_ms):>7} {block:>10}"
         )
     return "\n".join(lines)
+
+
+def save_sqlite(samples: list[Sample], path: Path) -> None:
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute(
+            """
+            create table if not exists samples (
+                endpoint text not null,
+                sample_index integer not null,
+                latency_ms real not null,
+                block integer,
+                error text
+            )
+            """
+        )
+        connection.executemany(
+            "insert into samples (endpoint, sample_index, latency_ms, block, error) values (?, ?, ?, ?, ?)",
+            [(s.endpoint, s.index, s.latency_ms, s.block, s.error) for s in samples],
+        )
+        connection.commit()
+    finally:
+        connection.close()

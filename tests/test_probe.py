@@ -1,9 +1,11 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
+from rpclat.__main__ import main
 from rpclat.probe import Endpoint, Sample, parse_endpoints
-from rpclat.report import format_table, summarize
+from rpclat.report import format_table, save_sqlite, summarize
 
 
 class ParseEndpointsTest(unittest.TestCase):
@@ -52,3 +54,20 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("endpoint", table)
         self.assertIn("block", table)
         self.assertIn("1.5", table)
+
+
+class SqliteTest(unittest.TestCase):
+    def test_samples_are_persisted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "samples.db"
+            save_sqlite([Sample("local", 1, 1.25, 42)], path)
+            with sqlite3.connect(path) as connection:
+                row = connection.execute(
+                    "select endpoint, sample_index, latency_ms, block from samples"
+                ).fetchone()
+        self.assertEqual(row, ("local", 1, 1.25, 42))
+
+
+class MainTest(unittest.TestCase):
+    def test_zero_samples_is_usage_error(self):
+        self.assertEqual(main(["--samples", "0", "missing.txt"]), 2)
