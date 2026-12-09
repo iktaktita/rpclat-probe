@@ -71,3 +71,6 @@ class SqliteTest(unittest.TestCase):
 class MainTest(unittest.TestCase):
     def test_zero_samples_is_usage_error(self):
         self.assertEqual(main(["--samples", "0", "missing.txt"]), 2)
+
+    def test_negative_samples_is_usage_error(self):
+        self.assertEqual(main(["--samples", "-1", "missing.txt"]), 2)
